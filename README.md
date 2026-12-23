@@ -14,13 +14,13 @@ StayProof demonstrates that distinction with an actual Stellar Testnet deposit a
 4. Repeat on the same desk. The original assignment stays intact. Use **New desk** for an isolated test.
 5. For independent clients, open the same **Copy desk link** on two devices. Under **Test on two devices**, claim as Ana on one and Leo on the other. Refresh the record. Anyone with the link and site access can use that sandbox.
 
-## Run locally
+## How to run
 
-Use Node 24 or later. No package installation, seed phrase, wallet, API key or balance is needed.
+Use Node 24 or later. No environment variables are required. No package installation, seed phrase, wallet, API key or balance is needed.
 
     node desk/local.mjs
 
-Open http://127.0.0.1:8080 in a browser. The local server uses an in-memory SQLite database that resets on restart. Hosted sessions use Cloudflare D1. Live checks require network access to horizon-testnet.stellar.org. If history expires or the network fails, live claims fail closed. Use /classic for a separate browser-only checker with an offline example. The classic tool never writes to the shared desk.
+Open http://127.0.0.1:8080 in a browser. The local server uses an in-memory SQLite database that resets on restart. Hosted sessions use Cloudflare D1. Live checks require network access to horizon-testnet.stellar.org. If history expires or the network fails, live claims fail closed. Use /classic for a separate browser-only checker with an offline example. The classic tool never writes to the shared desk. Its offline example uses unrelated public data for practice only. The project evidence below is from our own Testnet payment.
 
 ## Project payment
 
