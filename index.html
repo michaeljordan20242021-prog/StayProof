@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StayProof · Reservation desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#14332e;font:16px/1.5 system-ui}main{max-width:1010px;margin:auto;padding:4vw 5%}header,nav{display:flex;justify-content:space-between;align-items:center;gap:8px}header{border-bottom:1px solid #b8ccc4;padding-bottom:16px;font-size:22px}small{font:bold 12px monospace;letter-spacing:1px}h1{font:normal clamp(36px,5vw,62px)/1.05 Georgia;letter-spacing:-.04em;margin:32px 0 12px}article{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:28px 0}section,aside{border-radius:20px;padding:24px;min-width:0;background:white}aside{color:white;background:#123932;overflow-wrap:anywhere}label{display:block;font-size:14px;font-weight:600;margin:15px 0}input,textarea,button{border:1px solid #becfc9;border-radius:9px;padding:12px;width:100%;background:#fafbf9;color:inherit;font:15px monospace;margin-top:5px}textarea{resize:vertical;word-break:break-all}button{cursor:pointer;font:600 14px system-ui;background:#d8fa8d;border:0;color:#123932}button:hover{filter:brightness(.94)}button:disabled{opacity:.45;cursor:default}nav button{background:#eaf1ee}aside p{color:#dbe6e1;white-space:pre-line}h2{font:normal 32px Georgia;color:#d8fa8d}footer{font-size:14px;color:#4a655f}a{color:inherit}#again{background:white}hr{border:0;border-top:1px solid #53736e;margin:24px 0} @media(max-width:700px){article{grid-template-columns:1fr}section,aside{padding:18px}header{font-size:18px}}
+</style><main><header><b>◈ StayProof</b><small>STELLAR / TESTNET</small></header>
+<h1>One payment, two bookings?</h1>Check a receipt before you credit a reservation. Try the example, then reuse it.
+<article><section><nav><small>01 / RESERVATION</small><button style="width:auto" id="reset">Reset demo</button></nav>
+<label>Booking reference<input id="ref" maxlength="28"></label>
+<label>Expected XLM<input id="amount" inputmode="decimal"></label>
+<label>Expected recipient<textarea id="dest" rows="3" spellcheck="false"></textarea></label>
+<label>Stellar operation ID<input id="op" inputmode="numeric"></label>
+<label>Expected transaction text memo (optional)<input id="memo" maxlength="28" placeholder="Leave empty to skip"></label>
+<button id="demo">Check example</button><nav><button id="live">Check Testnet ↗</button><button id="load">Find live example ↗</button></nav></section>
+<aside><small id="mode">02 / OFFLINE EXAMPLE</small><div role="status"><h2 id="status"></h2><p id="detail"></p></div>
+<a id="proof" target="_blank" rel="noreferrer" hidden>Inspect Horizon record ↗</a><hr>
+<button id="save" disabled>Assign to booking</button><button id="again" hidden>Try the same receipt on another booking</button>
+<p id="log"></p></aside></article>
+<footer>Test XLM has no monetary value. Use fictional references. Demo assignments reset on reload. Live assignments stay in this browser’s storage. A match alone cannot establish guest identity or authorize check-in. Network buttons contact Stellar Horizon. Booking references stay on this device.</footer></main>
+<script>
+const sample={"id": "27146014376869889", "paging_token": "27146014376869889", "transaction_successful": true, "source_account": "GAK7EC2WTMNPHLCYED7MBFPGCYILM5PKV2HDN76RC54JFOQYCGFV723B", "type": "payment", "type_i": 1, "created_at": "2026-12-18T20:29:35Z", "transaction_hash": "9f5542dbab9b74f077a6bc1da1a4c90a4c1ea95ef548304c3ec273982d311d1f", "asset_type": "native", "from": "GAK7EC2WTMNPHLCYED7MBFPGCYILM5PKV2HDN76RC54JFOQYCGFV723B", "to": "GBOXD34Q22KRH6ZTDTSXNZHNYIWUCGC2QPWREPYG5IA53Q3NYID67NSM", "amount": "0.0000010"};
+const $=id=>document.getElementById(id), base='https://horizon-testnet.stellar.org/';
+let generation=0, pending=null, trial=new Map(), lastLive=false;
+function state(title,desc,live=false,bad=false){
+ $('mode').textContent=live?'02 / STELLAR TESTNET':'02 / OFFLINE EXAMPLE';
+ $('status').textContent=title;$('status').style.color=bad?'#ffb5a5':'#d8fa8d';
+ $('detail').textContent=desc;$('save').disabled=true;$('again').hidden=true;
+ $('proof').hidden=true;pending=null
+}
+function fill(x){$('op').value=x.id;$('amount').value=x.amount;$('dest').value=x.to;$('memo').value=''}
+function reset(){generation++;trial.clear();fill(sample);$('ref').value='JAV-101';$('log').textContent='';state('Ready to check','Start with Check example. The sample uses a saved public Testnet payment unrelated to any real booking.')}
+function units(s){
+ if(typeof s!=='string'||!/^\d{1,12}(\.\d{1,7})?$/.test(s))throw Error('Use a positive XLM amount with up to seven decimal places.')
+ const [whole,fraction='']=s.split('.'),v=BigInt(whole+fraction.padEnd(7,'0'));
+ if(v<=0n||v>9223372036854775807n)throw Error('Amount outside the allowed range.')
+ return v
+}
+function supported(x){return typeof x.id==='string'&&/^[1-9]\d{0,19}$/.test(x.id)&&x.type==='payment'&&x.transaction_successful===true&&x.asset_type==='native'&&!x.to_muxed&&/^G[A-Z2-7]{55}$/.test(x.to)&&x.from!==x.to}
+async function get(path){
+ const r=await fetch(base+path,{signal:AbortSignal.timeout(12000),credentials:'omit',redirect:'error',cache:'no-store'});
+ if(!r.ok)throw Error('Horizon lookup failed. Testnet history can expire. Try Find live example.')
+ return r.json()
+}
+async function check(live,discover=false){
+ const n=++generation;lastLive=live;
+ state('Checking…',live?'Reading public Horizon data.':'Reading the saved example.',live)
+ try{
+ if(discover){
+ const data=await get('payments?order=desc&limit=100');
+ const item=data._embedded.records.find(supported);
+ if(n!==generation)return;
+ if(!item)throw Error('No eligible XLM payment in the last 100 records. Try again later.')
+ fill(item);$('ref').value='TEST-101'
+ }
+ const id=$('op').value.trim(),to=$('dest').value.trim(),amount=units($('amount').value.trim()),ref=$('ref').value.trim(),memo=$('memo').value;
+ if(!/^[1-9]\d{0,19}$/.test(id)||!/^G[A-Z2-7]{55}$/.test(to)||!ref)throw Error('Check the operation ID, G account and booking reference.')
+ const x=live?await get('operations/'+id):sample;
+ if(n!==generation)return;
+ if(!supported(x)||id!==x.id)throw Error('Expected a successful direct XLM payment with this exact operation ID.')
+ const issues=[];
+ if(to!==x.to)issues.push('recipient');
+ if(amount!==units(x.amount))issues.push('amount');
+ if(memo){
+ if(!live)throw Error('The saved example has no memo evidence. Clear the memo or check Testnet.')
+ if(!/^[a-f0-9]{64}$/.test(x.transaction_hash))throw Error('Missing transaction hash.')
+ const tx=await get('transactions/'+x.transaction_hash);
+ if(n!==generation)return;
+ if(tx.hash!==x.transaction_hash||tx.memo_type!=='text'||tx.memo!==memo)issues.push('memo')
+ }
+ if(issues.length)throw Error('Mismatch in '+issues.join(' and ')+'. No assignment made.')
+ const key='stayproof:v3:'+id, used=live?localStorage.getItem(key):trial.get(key);
+ if(used){state('Receipt already used','Assigned to '+used+'. A second assignment is blocked in this browser.',live,true);return}
+ state(discover?'Public example found':'Payment details match',(discover?'Expected values copied from this payment for testing only.\n':'')+x.amount+' XLM · '+x.created_at+'\nRecipient matches\n'+(memo?'Text memo matches':'Memo unchecked')+'\nBooking '+ref,live);
+ if(live){$('proof').href=base+'operations/'+id;$('proof').hidden=false}
+ pending={key,ref,live,n};$('save').disabled=false
+ }catch(e){if(n===generation)state('Unverified',e.message,live,true)}
+}
+$('save').onclick=async()=>{
+ const p=pending;if(!p)return;
+ $('save').disabled=true;
+ function write(){
+ if(p.n!==generation)return;
+ if(p.live?localStorage.getItem(p.key):trial.has(p.key))throw Error('Already assigned in another tab.')
+ if(p.live)localStorage.setItem(p.key,p.ref);else trial.set(p.key,p.ref);
+ state('Assigned to '+p.ref,'Now try to credit the same receipt to another booking.',p.live);
+ $('again').hidden=false;$('log').textContent='Last assignment · '+p.ref+' / '+$('op').value.trim()
+ }
+ try{if(p.live){if(!navigator.locks)throw Error('Live assignment needs Web Locks on HTTPS or localhost.');await navigator.locks.request(p.key,write)}else write()}
+ catch(e){if(p.n===generation)state('Assignment blocked',e.message,p.live,true)}
+};
+$('again').onclick=()=>{$('ref').value=$('ref').value==='JAV-202'?'JAV-303':'JAV-202';check(lastLive)};
+document.oninput=()=>{generation++;state('Review changes','Check again before assigning.',lastLive)};
+$('reset').onclick=reset;$('demo').onclick=()=>check(false);$('live').onclick=()=>check(true);$('load').onclick=()=>check(true,true);reset()
+</script></html>
