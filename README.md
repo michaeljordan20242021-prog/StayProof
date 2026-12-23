@@ -1,22 +1,42 @@
-# StayProof | One payment, one booking
+# StayProof · Two hosts, one deposit
 
-A rental host can receive the same receipt twice. StayProof checks direct native XLM payment operations and flags a repeated assignment on the same device. Designed for a single reservation desk and fictional reservations. Built with AI assistance for Stellar Hacks Full Orbit.
+A guest sends the same receipt to two co-hosts. Both see a valid payment. Who has already credited it?
 
-## Run in one minute
+StayProof demonstrates that distinction with an actual Stellar Testnet deposit and a shared reservation desk. The ledger confirms the transfer. A database constraint makes one credit per payment and one payment per booking possible within a desk, even when two people click simultaneously.
 
-Serve this directory with Python 3 by running `python -m http.server 8080 --bind 127.0.0.1`. Open http://127.0.0.1:8080 in a current browser. Alternatively serve index.html on any static HTTPS host. No package installation, wallet or secret is required. The offline example also works by opening index.html directly.
+## Judge walkthrough · 45 seconds
 
-1. Select **Check example**, **Assign to booking**, then **Try the same receipt on another booking**. The second booking should display **Receipt already used**.
-2. Reset the demo. Change 0.0000010 to 0.0000011 and check again. A one-stroop difference blocks assignment.
-3. **Find live example** reads the latest 100 Testnet payment records and selects an eligible public payment, if available. It copies the comparison values from that record to demonstrate the lookup. Inspect the Horizon record. Change the expected amount and select **Check Testnet** to see the mismatch.
-4. For an independent check, enter a fictional booking reference, known amount and recipient plus the operation ID. Optionally require an exact text memo from the parent transaction. Select **Check Testnet**. Use no private guest information.
+1. Open the desk and select **Verify on Stellar**. The server fetches the operation and its parent transaction directly from Horizon.
+2. Select **Try booking 205**. The same payment fails because its transaction memo belongs to 204.
+3. Select **Run both claims**. Two independent HTTP requests race. One returns 201 and the duplicate returns 409. Either host can win.
+4. Repeat on the same desk. The original assignment stays intact. Use **New desk** for an isolated test.
+5. For independent clients, open the same **Copy desk link** on two devices. Under **Test on two devices**, claim as Ana on one and Leo on the other. Refresh the record. Anyone with the link and site access can use that sandbox.
 
-## Stellar integration
+## Run locally
 
-Read-only Horizon Testnet endpoints under https://horizon-testnet.stellar.org/ include payments, operations/{id} and transactions/{hash}. Only successful direct native payments to plain G addresses pass. Self payments and muxed recipients are excluded. IDs stay strings. Decimal amounts become integer stroops using BigInt. Edits invalidate pending results. Live assignment uses Web Locks and localStorage scoped to the same browser profile and origin. The demo uses a separate temporary map.
+Use Node 24 or later. No package installation, seed phrase, wallet, API key or balance is needed.
 
-[Saved example operation](https://horizon-testnet.stellar.org/operations/27146014376869889) from a third party on Testnet, unrelated to the team or any booking. Transaction hash 9f5542dbab9b74f077a6bc1da1a4c90a4c1ea95ef548304c3ec273982d311d1f. Historical records may expire. This is sample data, not a transaction created by the project.
+    node desk/local.mjs
 
-## Tests and limits
+Open http://127.0.0.1:8080 in a browser. The local server uses an in-memory SQLite database that resets on restart. Hosted sessions use Cloudflare D1. Live checks require network access to horizon-testnet.stellar.org. If history expires or the network fails, live claims fail closed. Use /classic for a separate browser-only checker with an offline example. The classic tool never writes to the shared desk.
 
-Run `node test.mjs` with Node 22 or later. It runs the embedded script against simulated browser APIs and Horizon responses. Browser and live network verification are separate checks. No mainnet, custody or contract deployment. A matching receipt does not prove payer identity or booking intent. A memo applies to the transaction and can cover multiple operations. Cleared storage, different devices and Testnet resets limit replay detection. Never release keys based on this prototype. A production service would need trusted booking data, authentication and shared atomic assignment records.
+## Project payment
+
+StayProof created this 12.5000000 XLM payment on **Stellar Testnet** between ephemeral accounts with funds from Friendbot. No real funds were used. Replaying the demo makes read requests and sandbox assignments only.
+
+- [Payment operation 27501809467658241](https://horizon-testnet.stellar.org/operations/27501809467658241)
+- [Transaction 53b5552899c36506b73dac3842aee8b059a79935934092d5d02d3104bedc3d42](https://horizon-testnet.stellar.org/transactions/53b5552899c36506b73dac3842aee8b059a79935934092d5d02d3104bedc3d42)
+- Ledger 6403264 · 2026-12-23 15:32:58 UTC · text memo SP-JAV-204
+
+The server pins the expected booking, XLM amount, recipient, sender, hash and operation ID. It checks a single-operation successful payment with the exact text memo. The ID stays a string. The amount must match the canonical seven-place Horizon value. Memo validation and duplicate handling are separate checks. SQL enforces both uniqueness constraints on insert. No smart contract or custody is involved.
+
+## Reproduce the tests
+
+    node desk/test.mjs
+    node test.mjs
+
+The desk suite uses real SQLite and mocked Horizon records. It submits 100 concurrent requests and asserts one accepted credit and 99 conflicts. It checks a one-stroop difference, invalid sender or asset, incorrect memo, failed network, separate desks and more. The second suite covers the classic checker. Live preview testing separately confirmed the correct memo, rejected booking 205, one accepted claim and rejection of both retries.
+
+## Scope
+
+This is an AI-assisted hackathon prototype for a fictional rental in Jávea. It supports one fixed booking in each demo desk. Identical payments can be tested independently across desks. Links are bearer access to a sandbox, host names are simulated and the receipt cannot identify a guest. Never use it to release keys or process real bookings. Production would require authenticated staff, trusted reservation records, stable tenant scope and retention policies.
