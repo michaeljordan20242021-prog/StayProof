@@ -1,5 +1,7 @@
 # StayProof · Two hosts, one deposit
 
+[Open the live reservation desk](https://stayproof-xabia-18d.maroonmount128.chatgpt.site/) · [MIT license](LICENSE)
+
 A guest sends the same receipt to two co-hosts. Both see a valid payment. Who has already credited it?
 
 StayProof demonstrates that distinction with an actual Stellar Testnet deposit and a shared reservation desk. The ledger confirms the transfer. A database constraint makes one credit per payment and one payment per booking possible within a desk, even when two people click simultaneously.
