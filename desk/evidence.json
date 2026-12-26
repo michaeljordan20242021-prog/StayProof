@@ -1,0 +1,22 @@
+{
+  "operation": {
+    "id": "27501809467658241",
+    "type": "payment",
+    "transaction_successful": true,
+    "transaction_hash": "53b5552899c36506b73dac3842aee8b059a79935934092d5d02d3104bedc3d42",
+    "asset_type": "native",
+    "from": "GDUNT6RJTN5ZCOUFW6PEBTAZ2JGFW7JPGHIISYSRLA3H3NAXWGEU4EBA",
+    "to": "GA7DEG2SUHTKCQHSXFA4BINWXTGLFLQXQ6YOHCSSB537FPBVOTM3HVZX",
+    "amount": "12.5000000",
+    "created_at": "2026-12-23T15:32:58Z"
+  },
+  "transaction": {
+    "hash": "53b5552899c36506b73dac3842aee8b059a79935934092d5d02d3104bedc3d42",
+    "successful": true,
+    "operation_count": 1,
+    "memo_type": "text",
+    "memo": "SP-JAV-204",
+    "ledger": 6403264,
+    "created_at": "2026-12-23T15:32:58Z"
+  }
+}

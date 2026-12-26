@@ -2,6 +2,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#142f32;font:16px/1.5 system-ui,sans-serif}main,header{width:min(1100px,92%);margin:auto}header,nav,.line,.pair,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding:20px 0}.brand{display:flex;gap:10px;align-items:center;font-weight:720;font-size:23px;letter-spacing:-1px}small,.eyebrow{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase}.tag{border:1px solid #bed7ca;border-radius:40px;padding:6px 12px;background:#e9f4e7;color:#235949}.tag:before{content:"";display:inline-block;background:#3b9463;width:7px;height:7px;border-radius:50%;margin-right:7px}button,a{font:600 14px system-ui;color:inherit;cursor:pointer}button{background:none;border:1px solid #c6d2cd;padding:11px 15px;border-radius:9px;transition:.18s}button:hover{background:#e3ece8}button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible{outline:3px solid #ec9040;outline-offset:3px}a{text-underline-offset:4px}.hero{position:relative;border-radius:20px;background:#113e42;color:white;overflow:hidden;padding:30px 34px}.hero svg{position:absolute;right:0;bottom:0;height:100%;width:50%}.hero div{position:relative;width:60%}.hero small{color:#a9dcce}h1,h2,p{margin:0}h1{font:normal clamp(34px,4.2vw,54px)/1.1 Georgia;letter-spacing:-1.7px;margin:10px 0}p{color:#576b69;font-size:15px}.hero p{color:#e1eeed}.columns{display:grid;grid-template-columns:1fr 1.13fr;gap:18px;margin:18px 0}section{min-width:0;background:#fff;border:1px solid #e1e4dc;border-radius:17px;padding:24px}h2{font-size:21px;letter-spacing:-.6px}section small{color:#53706e}.amount{font:500 38px Georgia;margin:15px 0}.amount span{font:600 16px system-ui;color:#55716c}.line{border-top:1px solid #e8ece8;padding:11px 0;font-size:14px}.line span{color:#5b706e}.line b{font:500 14px monospace;overflow-wrap:anywhere}details{margin:9px 0;font-size:14px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}code{display:block;font-size:13px;margin:5px 0}.cta{background:#123e42;border-color:transparent;color:white;width:100%;padding:14px;font-size:16px;margin:14px 0 10px}.cta:hover{background:#225a5b}.pair{margin:17px 0 6px;gap:10px}.person{flex:1;background:#f4f6f3;border-radius:12px;padding:14px}.avatar{background:#dcebe5;display:inline-grid;place-items:center;border-radius:50%;width:30px;height:30px;margin-right:7px;font:600 15px Georgia}.person:nth-child(2) .avatar{background:#f9e1cf}.person p{font-size:14px;margin-top:10px}.win{background:#def2e5;color:#125539}.lose{background:#fff0df;color:#85420c}.win p,.lose p{color:inherit;font-weight:600}#notice{min-height:48px;font-size:15px}#record{border-left:3px solid #318366;padding-left:12px;margin-top:10px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.actions button{flex:auto}footer{align-items:flex-start;font-size:14px;color:#546b6a;padding:2px 2px 24px;flex-wrap:wrap}#shareText{width:100%;font-size:16px} [hidden]{display:none!important}
 @media(max-width:780px){.columns{grid-template-columns:1fr}.hero svg{width:100%;height:115px}.hero{padding:23px 20px 119px}.hero div{width:100%}header{flex-wrap:wrap;padding:12px 0}nav{gap:6px}.brand{font-size:20px}header button{padding:9px;font-size:13px}.tag{font-size:10px}section{padding:18px}.person{padding:11px}.pair{align-items:stretch}.line{gap:4px;flex-wrap:wrap}.hero h1{font-size:36px}.line b{font-size:13px}footer{gap:10px}}
+
+#mode{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:#e3eee8;margin:14px 0;font-size:14px}
+#mode.replay{background:#ffe6bd;color:#60370b}
+#routing{margin-bottom:18px}#routing p{font-size:14px}
+#matches>div{display:grid;grid-template-columns:1fr 1fr 1.1fr 1fr;align-items:center;gap:8px;padding:13px 10px;border-radius:9px;font:14px ui-monospace,monospace}
+#matches .matched{background:#def2e5;color:#125539;font-weight:bold}
+#matches span:last-child{font:600 14px system-ui}
+@media(max-width:640px){#matches>div{grid-template-columns:1fr 1fr;font-size:13px}#matches span:nth-child(even){text-align:right}.amount{font-size:29px}.line b{min-width:0}.line span{flex-shrink:0}}
 </style></head><body>
 <header><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#143f41"/><path d="M6 16L17 7L28 16M10 16V26H24V16M13 18L16 21L22 14" stroke="#d6f4cd" fill="none" stroke-width="2.2"/></svg>StayProof</div><nav><small class="tag">Stellar Testnet</small><button id="share">Copy desk link</button><button id="fresh">New desk</button></nav></header>
 <main><input id="shareText" aria-label="Desk link" readonly hidden>
@@ -13,6 +21,7 @@
 <path d="M347 153V81L436 60V147" fill="#edc6a0"/><path d="M436 60L520 81V160L436 147" fill="#fff4db"/><path d="M344 81L435 58L526 79" fill="none" stroke="#fef1db" stroke-width="8"/><path d="M367 146V111a14 14 0 0 1 28 0V146M405 142V102a8 8 0 0 1 16 0V142" fill="#214c4b"/><path d="M334 149L440 132L520 145V157L443 146L334 163Z" fill="#fff4db"/><path d="M470 70V44H486V76" fill="#fff4db"/>
 <g fill="#164e46"><ellipse cx="338" cy="111" rx="9" ry="44"/><ellipse cx="316" cy="128" rx="7" ry="29"/><ellipse cx="502" cy="125" rx="16" ry="65"/><circle cx="455" cy="183" r="32"/><circle cx="500" cy="176" r="42"/><circle cx="413" cy="199" r="24"/></g><path d="M282 136h27l-6 4h-17M296 110v24h-12Z" fill="white"/><path fill="url(#fade)" d="M0 0H520V205H0Z"/></svg>
 <div><small>Jávea, Spain &nbsp; / &nbsp; Reservation desk</small><h1>Two hosts. One deposit.</h1><p>Ana and Leo both see the same receipt. Can they credit it twice?</p></div></div>
+<div id="mode"><span id="source">Live · Stellar Testnet via Horizon</span><a id="switch" href="/replay">Replay saved evidence →</a></div>
 <div class="columns"><section>
 <div class="line" style="border:0;padding:0"><small>Booking JAV-204</small><small>Test funds</small></div>
 <div class="amount">12.5000000 <span>XLM</span></div>
@@ -30,10 +39,38 @@
 <p id="record" hidden></p>
 <details><summary>Test on two devices</summary><p>Start a new desk. Copy its link to a second device. Anyone with the link and site access can run this fictional test. Pick a different host on each device, then refresh the record.</p><div class="actions"><button id="ana">Claim as Ana</button><button id="leo">Claim as Leo</button><button id="reload">Refresh record</button></div></details>
 </section></div>
+<section id="routing"><small>Reservation matching · Jávea</small>
+<h2>Two identical amounts. Which booking?</h2>
+<p id="summary" role="status">Verify the receipt to compare it with three fictional reservations. Only a unique match can be credited.</p>
+<div id="matches"></div></section>
 <footer><span>Testnet only · Fictional booking · No funds move during verification.</span><a href="/classic">Custom payment checker &amp; offline demo ↗</a></footer>
 </main>
 <script>
 const el=id=>document.getElementById(id)
+const replay=location.pathname==='/replay'
+if(replay){
+ el('mode').className='replay'
+ el('source').textContent='REPLAY · Saved Testnet data from 23 Dec 2026 · Separate simulation'
+ el('switch').href='/'
+ el('switch').textContent='Return to live checks →'
+ el('verify').textContent='Check saved receipt'
+ document.querySelector('.tag').textContent='Saved replay'
+ el('notice').textContent='Two requests will use a saved receipt and a separate demo record.'
+}
+function showRoute(route){
+ el('matches').replaceChildren()
+ for(const row of route.rows){
+  const line=document.createElement('div')
+  if(row.booking===route.booking)line.className='matched'
+  for(const value of [row.booking,Number(row.amount).toFixed(2)+' XLM',row.memo,row.reason]){
+   const cell=document.createElement('span')
+   cell.textContent=value
+   line.append(cell)
+  }
+  el('matches').append(line)
+ }
+ el('summary').textContent='1 of 3 matches · '+route.booking+' has the correct amount and payment memo. Verification alone records no credit.'
+}
 let desk=location.hash.slice(1)
 if(!/^[a-f0-9]{32}$/.test(desk)){desk=crypto.randomUUID().replaceAll('-','');history.replaceState(null,'','#'+desk)}
 el('desk').textContent='Desk '+desk.slice(0,5)
@@ -41,7 +78,7 @@ window.onhashchange=()=>location.reload()
 el('fresh').onclick=()=>{location.hash=crypto.randomUUID().replaceAll('-','')}
 el('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);el('share').textContent='Link copied'}catch{const box=el('shareText');box.hidden=false;box.value=location.href;box.select()}}
 async function call(action,host='Ana',booking='JAV-204'){
- const res=await fetch('/api/desk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,desk,host,booking}),signal:AbortSignal.timeout(18000)})
+ const res=await fetch(replay?'/api/replay':'/api/desk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,desk,host,booking}),signal:AbortSignal.timeout(18000)})
  const body=await res.json()
  return {...body,status:res.status}
 }
@@ -61,7 +98,7 @@ async function run(work){
 }
 function person(host,txt,style=''){el(host).className='person '+style;el(host).querySelector('p').textContent=txt}
 async function claim(hosts){
- note('Checking the payment and its memo on Stellar Testnet…')
+ note(replay?'Replaying the saved receipt…':'Checking the payment and its memo on Stellar Testnet…')
  for(const h of hosts)person(h,'Checking…')
  const results=await Promise.allSettled(hosts.map(h=>call('claim',h)))
  let won=0,blocked=0,failure=''
@@ -76,9 +113,14 @@ async function claim(hosts){
 }
 for(const [id,hosts] of [['race',['Ana','Leo']],['ana',['Ana']],['leo',['Leo']]])el(id).onclick=()=>run(()=>claim(hosts))
 for(const [id,b] of [['wrong','JAV-205'],['verify','JAV-204']])el(id).onclick=()=>run(async()=>{
- el('check').textContent='Reading Horizon…'
+ el('check').textContent=replay?'Reading saved evidence…':'Reading Horizon…'
+ if(id==='verify'){
+  el('matches').replaceChildren()
+  el('summary').textContent='No current match confirmed.'
+ }
  try{const x=await call('verify','Ana',b)
- el('check').textContent=x.verified?'✓ Amount, accounts and memo match · Ledger '+x.ledger:x.status===422?x.error+' · '+b+' rejected.':x.error||'Unable to verify.'}
+ if(x.verified)showRoute(x.route)
+ el('check').textContent=x.verified?'✓ JAV-204 matched · See comparison below · Ledger '+x.ledger:x.status===422?x.error+' · '+b+' rejected.':x.error||'Unable to verify.'}
  catch{el('check').textContent='Verification unavailable. Try again later.'}
 })
 el('reload').onclick=()=>run(async()=>note(await refresh()?'This desk already has a credit.':'No credits on this desk.'))

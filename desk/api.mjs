@@ -6,6 +6,22 @@ export const expected = {
   from:'GDUNT6RJTN5ZCOUFW6PEBTAZ2JGFW7JPGHIISYSRLA3H3NAXWGEU4EBA',
   tx:'53b5552899c36506b73dac3842aee8b059a79935934092d5d02d3104bedc3d42'
 }
+// Three fictional reservations at one property. Two have identical deposits.
+const bookings = [
+  {booking:'JAV-203', memo:'SP-JAV-203', amount:'18.0000000'},
+  {booking:expected.booking, memo:expected.memo, amount:expected.amount},
+  {booking:'JAV-205', memo:'SP-JAV-205', amount:expected.amount}
+]
+export function routePayment(op, tx, reservations=bookings) {
+  // Compare only after validating the server-pinned payment in reconcile().
+  const rows = reservations.map(({booking,memo,amount})=>({
+    booking, amount, memo,
+    reason: op.amount!==amount ? 'Amount differs' :
+      tx.memo_type!=='text' || tx.memo!==memo ? 'Memo differs' : 'Match'
+  }))
+  const matches=rows.filter(row=>row.reason==='Match')
+  return {rows, booking:matches.length===1 ? matches[0].booking : null}
+}
 const horizon='https://horizon-testnet.stellar.org/'
 export function reconcile(op,tx,booking) {
   const e=expected
@@ -24,7 +40,7 @@ async function read(path){
   return res.json()
 }
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}})
-export async function api(req,db,lookup=read) {
+export async function api(req,db,lookup=read,replay=false) {
   if(req.method!=='POST' || req.headers.get('content-type')!=='application/json')return reply({error:'JSON POST required'},405)
   const origin=req.headers.get('origin')
   if(origin && origin!==new URL(req.url).origin)return reply({error:'Wrong origin'},403)
@@ -34,10 +50,11 @@ export async function api(req,db,lookup=read) {
   try {input=JSON.parse(raw)}catch{return reply({error:'Invalid JSON'},400)}
   const {desk,action,booking,host}=input||{}
   if(typeof desk!=='string'|| !/^[0-9a-f]{32}$/.test(desk))return reply({error:'Invalid desk'},400)
+  const scope=replay ? 'replay:'+desk : desk
   const e=expected
   try {
     if(action==='status'){
-      const row=await db.prepare('SELECT booking,created,agent FROM claims WHERE desk=? AND op=?').bind(desk,e.id).first()
+      const row=await db.prepare('SELECT booking,created,agent FROM claims WHERE desk=? AND op=?').bind(scope,e.id).first()
       return reply({row})
     }
     if(!['verify','claim'].includes(action)||!['JAV-204','JAV-205'].includes(booking)||!['Ana','Leo'].includes(host))
@@ -48,10 +65,12 @@ export async function api(req,db,lookup=read) {
     }catch{return reply({error:'Live lookup unavailable. Check again or try the offline example.'},503)}
     const error=reconcile(op,tx,booking)
     if(error)return reply({error},422)
-    if(action==='verify')return reply({verified:true,ledger:tx.ledger})
+    const route=routePayment(op,tx)
+    if(route.booking!==booking)return reply({error:'No unique reservation'},422)
+    if(action==='verify')return reply({verified:true,ledger:tx.ledger,route,replay})
     // The database resolves races in one statement. No prior read grants a claim.
     const row=await db.prepare('INSERT INTO claims (desk,op,booking,tx,amount,created,agent) VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING booking,created,agent')
-      .bind(desk,e.id,e.booking,e.tx,e.amount,Date.now(),host).first()
+      .bind(scope,e.id,e.booking,e.tx,e.amount,Date.now(),host).first()
     return row?reply({row},201):reply({error:'Already credited'},409)
   }catch{return reply({error:'Could not confirm desk state. Refresh before trying again.'},503)}
 }

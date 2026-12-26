@@ -20,3 +20,24 @@ assert.equal(responses.filter(x=>x.status===409).length,99)
 assert.equal((await post({desk:'a'.repeat(32)})).status,201)
 assert.equal((await post({desk:'x'})).status,400)
 console.log('PASS: 100 concurrent API calls, 1 credit, 99 conflicts. Separate desk succeeds. Horizon mocked, SQLite real.')
+
+import {readFileSync} from 'node:fs'
+import {routePayment} from './api.mjs'
+const snapshot=JSON.parse(readFileSync(new URL('evidence.json',import.meta.url)))
+assert.equal(reconcile(snapshot.operation,snapshot.transaction,e.booking),null)
+const route=routePayment(snapshot.operation,snapshot.transaction)
+assert.equal(route.booking,e.booking)
+assert.deepEqual(route.rows.map(x=>x.reason),['Amount differs','Match','Memo differs'])
+assert.equal(routePayment(op,tx,[e,{...e,booking:'OTHER'}]).booking,null)
+assert.equal(routePayment(op,{...tx,memo:'UNKNOWN'}).booking,null)
+const playback=async path=>path.startsWith('operations/')?snapshot.operation:snapshot.transaction
+const replay=async action=>api(new Request('https://example.org/api/replay',{
+ method:'POST',headers:{'content-type':'application/json'},
+ body:JSON.stringify({desk:'f'.repeat(32),host:'Leo',booking:e.booking,action})
+}),db,playback,true)
+assert.equal((await (await replay('status')).json()).row,null)
+assert.deepEqual((await (await replay('verify')).json()).route,route)
+assert.equal((await replay('claim')).status,201)
+assert.equal((await replay('claim')).status,409)
+assert.equal((await post()).status,409)
+console.log('PASS: saved receipt, three reservations, ambiguous and missing matches, replay isolation and duplicate.')
